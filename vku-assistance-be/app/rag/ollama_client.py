@@ -1,0 +1,66 @@
+"""Minimal Ollama client: embeddings (sync) and chat streaming (async)."""
+
+import json
+from collections.abc import AsyncIterator
+
+import httpx
+
+from app.config import get_settings
+
+# nomic-embed-text expects task prefixes.
+DOC_PREFIX = "search_document: "
+QUERY_PREFIX = "search_query: "
+
+
+def embed(texts: list[str], batch_size: int = 32) -> list[list[float]]:
+    s = get_settings()
+    out: list[list[float]] = []
+    with httpx.Client(base_url=s.ollama_base_url, timeout=300) as client:
+        for i in range(0, len(texts), batch_size):
+            resp = client.post(
+                "/api/embed", json={"model": s.embed_model, "input": texts[i : i + batch_size]}
+            )
+            resp.raise_for_status()
+            out.extend(resp.json()["embeddings"])
+    return out
+
+
+def embed_documents(texts: list[str]) -> list[list[float]]:
+    return embed([DOC_PREFIX + t for t in texts])
+
+
+def embed_query(text: str) -> list[float]:
+    return embed([QUERY_PREFIX + text])[0]
+
+
+async def stream_chat(messages: list[dict]) -> AsyncIterator[str]:
+    s = get_settings()
+    payload = {
+        "model": s.llm_model,
+        "messages": messages,
+        "stream": True,
+        "keep_alive": -1,
+        "options": {"temperature": s.llm_temperature, "num_ctx": s.llm_num_ctx},
+    }
+    timeout = httpx.Timeout(connect=10, read=300, write=30, pool=10)
+    async with httpx.AsyncClient(base_url=s.ollama_base_url, timeout=timeout) as client:
+        async with client.stream("POST", "/api/chat", json=payload) as resp:
+            resp.raise_for_status()
+            async for line in resp.aiter_lines():
+                if not line:
+                    continue
+                data = json.loads(line)
+                if err := data.get("error"):
+                    raise RuntimeError(err)
+                if token := data.get("message", {}).get("content"):
+                    yield token
+                if data.get("done"):
+                    break
+
+
+def ping() -> bool:
+    s = get_settings()
+    resp = httpx.get(f"{s.ollama_base_url}/api/tags", timeout=5)
+    resp.raise_for_status()
+    names = {m["name"] for m in resp.json().get("models", [])}
+    return any(n.startswith(s.llm_model) for n in names)

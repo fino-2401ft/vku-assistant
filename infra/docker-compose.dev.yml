@@ -1,0 +1,45 @@
+# Local development stack.
+#   cd infra && docker compose -f docker-compose.dev.yml up -d
+#   docker compose -f docker-compose.dev.yml exec ollama ollama pull qwen2.5:3b
+#   docker compose -f docker-compose.dev.yml exec ollama ollama pull nomic-embed-text
+#   docker compose -f docker-compose.dev.yml exec api python -m scripts.create_tables
+#
+# Tip: on Windows you can instead run Ollama natively and only start dynamodb-local here.
+
+services:
+  api:
+    build: ../vku-assistance-be
+    env_file: ../vku-assistance-be/.env
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+      DYNAMODB_ENDPOINT: http://dynamodb-local:8000
+    ports:
+      - "8000:8000"
+    volumes:
+      - ../vku-assistance-be/app:/app/app
+      - ../vku-assistance-be/scripts:/app/scripts
+      - ../vku-assistance-be/data:/app/data:ro
+      - chroma_data:/app/chroma_data
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
+    depends_on: [ollama, dynamodb-local]
+
+  ollama:
+    image: ollama/ollama:latest
+    ports:
+      - "11434:11434"
+    volumes:
+      - ollama_models:/root/.ollama
+
+  dynamodb-local:
+    image: amazon/dynamodb-local:latest
+    command: ["-jar", "DynamoDBLocal.jar", "-sharedDb", "-dbPath", "/home/dynamodblocal/data"]
+    user: root
+    ports:
+      - "8001:8000"
+    volumes:
+      - dynamodb_data:/home/dynamodblocal/data
+
+volumes:
+  chroma_data:
+  ollama_models:
+  dynamodb_data:

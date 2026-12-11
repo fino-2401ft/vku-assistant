@@ -1,0 +1,8 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx --yes create-next-app@latest vku-assistance-fe --ts --tailwind --eslint --app --no-src-dir --import-alias \"@/*\" --use-npm --disable-git --yes)",
+      "WebFetch(domain:vku.udn.vn)"
+    ]
+  }
+}

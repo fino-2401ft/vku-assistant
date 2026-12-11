@@ -1,0 +1,44 @@
+# Production stack on EC2 (/opt/vku). Started/updated by ec2/deploy.sh.
+# Requires /opt/vku/.env (API settings) and /opt/vku/.env.deploy (API_IMAGE, API_TAG, API_DOMAIN).
+
+services:
+  api:
+    image: ${API_IMAGE}:${API_TAG}
+    container_name: vku-api
+    restart: always
+    env_file: .env
+    environment:
+      OLLAMA_BASE_URL: http://ollama:11434
+    volumes:
+      - chroma_data:/app/chroma_data
+    depends_on: [ollama]
+    expose: ["8000"]
+
+  ollama:
+    image: ollama/ollama:latest
+    container_name: vku-ollama
+    restart: always
+    environment:
+      OLLAMA_KEEP_ALIVE: "-1"
+      OLLAMA_NUM_PARALLEL: "2"
+    volumes:
+      - ollama_models:/root/.ollama
+    expose: ["11434"]   # never published to the internet
+
+  nginx:
+    image: nginx:alpine
+    container_name: vku-nginx
+    restart: always
+    environment:
+      API_DOMAIN: ${API_DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on: [api]
+
+volumes:
+  chroma_data:
+  ollama_models:

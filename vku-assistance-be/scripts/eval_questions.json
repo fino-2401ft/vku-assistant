@@ -1,0 +1,7 @@
+[
+  {
+    "question": "TODO: write a real student question, e.g. about tuition fees for a given semester",
+    "expected_sources": ["TODO-file-name.md"],
+    "expected_answer": "TODO"
+  }
+]
