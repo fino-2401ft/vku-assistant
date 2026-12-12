@@ -3,16 +3,15 @@
     python -m scripts.ingest --source local            # read data/normalized_en
     python -m scripts.ingest --source s3 --upload-snapshot
 
-SKELETON: --dry-run (default until the indexer is implemented) only loads and chunks
-the documents and prints statistics.
+--dry-run only loads and chunks the documents and prints statistics.
 """
 
 import argparse
-from collections import Counter
 
 from app.config import get_settings
 from app.rag import indexer, loader
 from app.rag.chunker import chunk_document
+from app.rag.tuition import parse_records
 
 
 def main():
@@ -26,10 +25,14 @@ def main():
     docs = loader.load_local() if args.source == "local" else loader.load_s3()
     print(f"Loaded {len(docs)} documents from {args.source}")
 
-    chunks = [c for d in docs for c in chunk_document(d, s.chunk_max_chars, s.chunk_overlap_chars)]
+    chunks = [
+        c
+        for d in docs
+        if d.metadata["category"] == "regulation"
+        for c in chunk_document(d, s.chunk_max_chars, s.chunk_overlap_chars)
+    ]
     sizes = sorted(len(c.text) for c in chunks)
-    by_category = dict(Counter(c.metadata["category"] for c in chunks))
-    print(f"{len(chunks)} chunks | by category: {by_category}")
+    print(f"{len(chunks)} regulation chunks | {len(parse_records(docs))} tuition rows")
     if sizes:
         print(f"chunk chars: min={sizes[0]} median={sizes[len(sizes) // 2]} max={sizes[-1]}")
 

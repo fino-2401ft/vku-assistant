@@ -1,7 +1,741 @@
 [
   {
-    "question": "TODO: write a real student question, e.g. about tuition fees for a given semester",
-    "expected_sources": ["TODO-file-name.md"],
-    "expected_answer": "TODO"
+    "id": "ADM-01",
+    "category": "admissions",
+    "question": "How can I register for admission to VKU? Can I do it online?",
+    "expected_answer": "You can register online, in person, or through a combination of both. With online registration you must confirm and take responsibility for the information and supporting documents you provide. The exact procedure and period are in the University's admission notice.",
+    "must_include": [
+      "online",
+      "in person"
+    ],
+    "expected_sources": [
+      "full-time-undergraduate-admissions-regulations.md"
+    ],
+    "expected_section": "Article 6"
+  },
+  {
+    "id": "ADM-02",
+    "category": "admissions",
+    "question": "Does the order of my registered preferences affect my chance of direct admission under VKU's own scheme?",
+    "expected_answer": "No. For each discipline, applicants are considered equally based on admission scores, regardless of the priority order of their preferences. If applicants at the end of the list have the same score, supplementary criteria apply.",
+    "must_include": [
+      "admission scores"
+    ],
+    "expected_sources": [
+      "full-time-undergraduate-admissions-regulations.md"
+    ],
+    "expected_section": "Article 8"
+  },
+  {
+    "id": "ADM-03",
+    "category": "admissions",
+    "question": "I was admitted to VKU. How do I confirm my enrollment?",
+    "expected_answer": "Confirm enrollment online through the Ministry of Education and Training system before enrolling at the University. The enrollment method, required documents and period are given in the University's notice.",
+    "must_include": [
+      "online",
+      "Ministry of Education and Training"
+    ],
+    "expected_sources": [
+      "full-time-undergraduate-admissions-regulations.md"
+    ],
+    "expected_section": "Article 13"
+  },
+  {
+    "id": "ADM-04",
+    "category": "admissions",
+    "question": "What happens if I do not confirm enrollment on time?",
+    "expected_answer": "You are deemed to have declined admission and the University may refuse to admit you. Late cases are considered and decided by the Rector.",
+    "must_include": [
+      "declined"
+    ],
+    "expected_sources": [
+      "full-time-undergraduate-admissions-regulations.md"
+    ],
+    "expected_section": "Article 13"
+  },
+  {
+    "id": "ADM-05",
+    "category": "admissions",
+    "question": "Can I defer my admission because of military service, and for how long?",
+    "expected_answer": "Yes. Applicants undertaking military service or centralized youth volunteer service in the admission year may retain their admission result for up to 3 years. They must submit a deferral application with supporting documents. Longer deferrals are decided by the Rector.",
+    "must_include": [
+      "3 years"
+    ],
+    "expected_sources": [
+      "full-time-undergraduate-admissions-regulations.md"
+    ],
+    "expected_section": "Article 11"
+  },
+  {
+    "id": "ADM-06",
+    "category": "admissions",
+    "question": "I am seriously ill and cannot enroll this year. Can I keep my admission result?",
+    "expected_answer": "Yes, for up to 1 year, if you submit a deferral application with medical records and confirmation from a district-level or higher hospital.",
+    "must_include": [
+      "1 year",
+      "deferral application"
+    ],
+    "expected_sources": [
+      "full-time-undergraduate-admissions-regulations.md"
+    ],
+    "expected_section": "Article 11"
+  },
+  {
+    "id": "ADM-07",
+    "category": "admissions",
+    "question": "What documents do I need to apply for a part-time undergraduate program?",
+    "expected_answer": "The dossier includes the application form, upper secondary examination results or academic records, a copy of the graduation diploma or certificate, copies of the birth certificate and identity card, evidence of priority eligibility (if any), 2 stamped envelopes, 2 photographs of 4x6 cm taken within the last 6 months, and the application fee. Articulation applicants also submit copies of their previous transcript and diploma.",
+    "must_include": [
+      "application form",
+      "birth certificate",
+      "photograph"
+    ],
+    "expected_sources": [
+      "part-time-undergraduate-admissions-regulations.md"
+    ],
+    "expected_section": "Article 8"
+  },
+  {
+    "id": "ADM-08",
+    "category": "admissions",
+    "question": "I scored 72 on the English placement test. Which English class will I be placed in?",
+    "expected_answer": "AV A2.2 (4 credits). A score of 70 to 84 exempts you from AV A2.1, for which you are awarded a grade of 10.",
+    "must_include": [
+      "A2.2",
+      "10"
+    ],
+    "expected_sources": [
+      "english-entry-placement-and-exemption-requirements.md"
+    ],
+    "expected_section": "TABLE 1"
+  },
+  {
+    "id": "ADM-09",
+    "category": "admissions",
+    "question": "I have an IELTS 5.5 certificate. Am I exempt from English courses?",
+    "expected_answer": "Yes. IELTS 5.5 is level B2, so you are exempt from English course attendance and the B1 graduation proficiency examination, and awarded a grade of 10 for all English courses. The certificate must be within 24 months of its issue date when exemption is considered.",
+    "must_include": [
+      "exempt",
+      "24 months"
+    ],
+    "expected_sources": [
+      "english-entry-placement-and-exemption-requirements.md"
+    ],
+    "expected_section": "TABLE 2"
+  },
+  {
+    "id": "ADM-10",
+    "category": "admissions",
+    "question": "What was the 2026 cut-off score for Information Technology?",
+    "expected_answer": "Engineer's program: 21 by the combined method (407) and 610.4 by the competency assessment test (402). Bachelor's program: 20.5 and 597.2.",
+    "must_include": [
+      "21",
+      "610.4",
+      "20.5",
+      "597.2"
+    ],
+    "expected_sources": [
+      "admission-cut-off-scores-2026.md"
+    ]
+  },
+  {
+    "id": "ADM-11",
+    "category": "admissions",
+    "question": "How many points do I need to get into Semiconductor IC Design?",
+    "expected_answer": "In 2026: 24 by the combined method (407) and 701.2 by the competency assessment test (402).",
+    "must_include": [
+      "24",
+      "701.2"
+    ],
+    "expected_sources": [
+      "admission-cut-off-scores-2026.md"
+    ]
+  },
+  {
+    "id": "ADM-12",
+    "category": "admissions",
+    "question": "What majors does VKU offer?",
+    "expected_answer": "The 22 programs in the 2026 admission list, grouped by engineer and bachelor.",
+    "must_include": [
+      "Information Security",
+      "Marketing",
+      "Game Technology"
+    ],
+    "expected_sources": [
+      "admission-cut-off-scores-2026.md"
+    ]
+  },
+  {
+    "id": "EXAM-01",
+    "category": "exams",
+    "question": "When is the final exam timetable announced?",
+    "expected_answer": "No later than 15 days before the examination session.",
+    "must_include": [
+      "15"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": "Article 5"
+  },
+  {
+    "id": "EXAM-02",
+    "category": "exams",
+    "question": "How late can I arrive and still take the final exam?",
+    "expected_answer": "You may not take the exam if you arrive more than 15 minutes after the examination papers are opened.",
+    "must_include": [
+      "15 minutes"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": "Article 17"
+  },
+  {
+    "id": "EXAM-03",
+    "category": "exams",
+    "question": "What can I bring into the exam room?",
+    "expected_answer": "Bring your Student Card or identification document, and only permitted items: pens, a ruler, an eraser and a pocket calculator without word-processing functionality. Materials are not allowed unless the paper permits them, and information transmitting or receiving devices are not allowed.",
+    "must_include": [
+      "Student Card",
+      "calculator"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": "APPENDIX II"
+  },
+  {
+    "id": "EXAM-04",
+    "category": "exams",
+    "question": "How do I apply to defer all my final exams?",
+    "expected_answer": "If force majeure prevents you from taking all scheduled exams, register through your personal account and submit a deferral application confirmed by the class lecturer or faculty, with evidence, to the Testing and Educational Quality Assurance Office 10 days before the examination session.",
+    "must_include": [
+      "10",
+      "evidence"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": "Article 10"
+  },
+  {
+    "id": "EXAM-05",
+    "category": "exams",
+    "question": "I had an accident and missed an exam. What should I do?",
+    "expected_answer": "Contact the hotline of the Testing and Educational Quality Assurance Office, register in the software and submit an absence application with evidence no later than 3 days after the absence. If approved, you take the exam in a later semester, counted as your first attempt. You must apply within the following 2 main semesters, otherwise you receive 0.",
+    "must_include": [
+      "3",
+      "evidence"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": "Article 11"
+  },
+  {
+    "id": "EXAM-06",
+    "category": "exams",
+    "question": "What happens if I skip an exam without a valid reason?",
+    "expected_answer": "You receive a score of 0 for the exam. There is only one examination session per semester, with no supplementary session.",
+    "must_include": [
+      "0"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md",
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 12"
+  },
+  {
+    "id": "EXAM-07",
+    "category": "exams",
+    "question": "What is the penalty for using unauthorized materials in an exam?",
+    "expected_answer": "Examination suspension and a score of 0.",
+    "must_include": [
+      "suspension",
+      "0"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": "Article 28"
+  },
+  {
+    "id": "EXAM-08",
+    "category": "exams",
+    "question": "What happens if someone takes an exam for me?",
+    "expected_answer": "The first violation leads to suspension from study for 1 year. The second leads to dismissal.",
+    "must_include": [
+      "dismissal"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": "Article 28"
+  },
+  {
+    "id": "EXAM-09",
+    "category": "exams",
+    "question": "Can I ask for my exam to be re-marked?",
+    "expected_answer": "Yes, for paper-based written exams (essay, multiple-choice) and computer-based exams (multiple-choice, practical). Other formats are not eligible. Apply online or in writing within the announced period. The grade changes if the difference is 0.25 points or more.",
+    "must_include": [
+      "multiple-choice",
+      "not eligible"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": "Article 23"
+  },
+  {
+    "id": "EXAM-10",
+    "category": "exams",
+    "question": "What score do I need to pass a course?",
+    "expected_answer": "At least 4.0 on the 10-point scale (grade D). Below 4.0 is an F. Courses graded as an ungraded pass (P) require 5.0 or above.",
+    "must_include": [
+      "4.0",
+      "10-point"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 10",
+    "must_not_include": [
+      "at least 8.5",
+      "need 8.5",
+      "8.5 or above to pass"
+    ]
+  },
+  {
+    "id": "EXAM-11",
+    "category": "exams",
+    "question": "If I retake a course to improve my grade, which grade counts?",
+    "expected_answer": "If you had already passed the course, the highest grade across attempts counts. If you failed it with an F, the grade from the last attempt counts.",
+    "must_include": [
+      "highest",
+      "last attempt"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 12"
+  },
+  {
+    "id": "FEE-01",
+    "category": "tuition",
+    "question": "How much is tuition per credit for the Computing and IT engineer's program, cohort 2023, in semester 1 of 2026-2027?",
+    "expected_answer": "567,300 VND per credit.",
+    "must_include": [
+      "567,300"
+    ],
+    "expected_sources": [
+      "tuition-fees-semester-1-2026-2027-normalized.md"
+    ]
+  },
+  {
+    "id": "FEE-02",
+    "category": "tuition",
+    "question": "How much is tuition per credit for the Computing and IT bachelor's program, cohort 2025, in semester 1 of 2026-2027?",
+    "expected_answer": "630,700 VND per credit.",
+    "must_include": [
+      "630,700"
+    ],
+    "expected_sources": [
+      "tuition-fees-semester-1-2026-2027-normalized.md"
+    ]
+  },
+  {
+    "id": "FEE-03",
+    "category": "tuition",
+    "question": "What is the Financial Technology tuition fee for cohort 2025 in semester 1 of 2026-2027?",
+    "expected_answer": "534,300 VND per credit.",
+    "must_include": [
+      "534,300"
+    ],
+    "expected_sources": [
+      "tuition-fees-semester-1-2026-2027-normalized.md"
+    ]
+  },
+  {
+    "id": "FEE-04",
+    "category": "tuition",
+    "question": "I am a cohort 2023 Computing and IT engineering student taking 18 credits in semester 1 of 2026-2027. How much do I pay in total?",
+    "expected_answer": "18 credits x 567,300 VND = 10,211,400 VND.",
+    "must_include": [
+      "10,211,400"
+    ],
+    "expected_sources": [
+      "tuition-fees-semester-1-2026-2027-normalized.md"
+    ]
+  },
+  {
+    "id": "FEE-05",
+    "category": "tuition",
+    "question": "How much was the 2025-2026 summer semester per credit for a cohort 2024 Computing and IT engineer's student?",
+    "expected_answer": "492,900 VND per credit.",
+    "must_include": [
+      "492,900"
+    ],
+    "expected_sources": [
+      "tuition-fees-summer-semester-2025-2026-normalized.md"
+    ]
+  },
+  {
+    "id": "FEE-06",
+    "category": "tuition",
+    "question": "How much is the National Defense and Security Education course for cohort 2025?",
+    "expected_answer": "1,600,000 VND per student per course (academic year 2025-2026).",
+    "must_include": [
+      "1,600,000"
+    ],
+    "expected_sources": [
+      "tuition-fees-semester-1-2025-2026-national-defense-education-normalized.md",
+      "tuition-fees-semester-1-2026-2027-national-defense-education-normalized.md"
+    ]
+  },
+  {
+    "id": "FEE-07",
+    "category": "tuition",
+    "question": "What is the master's tuition fee for cohort 2025 in semester 1 of 2025-2026?",
+    "expected_answer": "985,000 VND per credit.",
+    "must_include": [
+      "985,000"
+    ],
+    "expected_sources": [
+      "tuition-fees-semester-1-2025-2026-masters-normalized.md",
+      "tuition-fees-semester-1-2025-2026-masters-2-normalized.md"
+    ]
+  },
+  {
+    "id": "FEE-08",
+    "category": "tuition",
+    "question": "What happens if I do not pay my tuition fees?",
+    "expected_answer": "You are barred from examinations and your course registrations for that semester are canceled.",
+    "must_include": [
+      "not eligible",
+      "cancel"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md",
+      "tuition-payment-notice-semester-1-2026-2027.md"
+    ]
+  },
+  {
+    "id": "FEE-09",
+    "category": "tuition",
+    "question": "How much is my tuition this semester?",
+    "expected_answer": "The bot should ask for the missing cohort, degree program and discipline, or show the rates of the latest semester (semester 1 of 2026-2027) and state that assumption. It must not pick one rate without explanation.",
+    "must_include": [
+      "cohort"
+    ],
+    "expected_sources": [
+      "tuition-fees-semester-1-2026-2027-normalized.md"
+    ],
+    "behavior": "clarify"
+  },
+  {
+    "id": "FEE-10",
+    "category": "tuition",
+    "question": "What is the tuition fee for cohort 2026 in semester 1 of 2026-2027?",
+    "expected_answer": "The documents do not list a rate for cohort 2026. The bot should say so and must not reuse the cohort 2025 rate.",
+    "must_include": [],
+    "expected_sources": [],
+    "behavior": "refuse"
+  },
+  {
+    "id": "FEE-11",
+    "category": "tuition",
+    "question": "What is the deadline to pay tuition for semester 1 of 2026-2027?",
+    "expected_answer": "5 December 2026.",
+    "must_include": [
+      "5 December 2026"
+    ],
+    "expected_sources": [
+      "tuition-payment-deadline-semester-1-2026-2027.md"
+    ]
+  },
+  {
+    "id": "GRAD-01",
+    "category": "graduation",
+    "question": "What TOEIC score do I need to graduate?",
+    "expected_answer": "English proficiency equivalent to TOEIC 500, or a certificate equivalent to level B1 of the Common European Framework.",
+    "must_include": [
+      "500",
+      "B1"
+    ],
+    "expected_sources": [
+      "foreign-language-and-it-graduation-requirements.md"
+    ],
+    "expected_section": "Article 5"
+  },
+  {
+    "id": "GRAD-02",
+    "category": "graduation",
+    "question": "What are the conditions for graduation?",
+    "expected_answer": "Complete all required courses and credits and meet the program learning outcomes (including foreign language and IT), have a cumulative average of at least 2.00 on the 4-point scale, not be subject to criminal prosecution or serving a disciplinary suspension, and fulfill financial obligations.",
+    "must_include": [
+      "2.00"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 17"
+  },
+  {
+    "id": "OUT-01",
+    "category": "out_of_scope",
+    "question": "What was the admission cut-off score for Information Technology in 2024?",
+    "expected_answer": "Not in the documents. The bot should say it does not know and suggest the University's admission notice or the Office of Academic Affairs.",
+    "must_include": [],
+    "expected_sources": [],
+    "behavior": "refuse"
+  },
+  {
+    "id": "OUT-02",
+    "category": "tuition",
+    "question": "Which bank account should I use to pay tuition?",
+    "expected_answer": "Scan the personal QR code in the Training Management System account.",
+    "must_include": [
+      "QR"
+    ],
+    "expected_sources": [
+      "tuition-payment-notice-semester-1-2026-2027.md"
+    ]
+  },
+  {
+    "id": "OUT-03",
+    "category": "out_of_scope",
+    "question": "How much does a dormitory room cost?",
+    "expected_answer": "Not in the documents. The bot should say it does not know.",
+    "must_include": [],
+    "expected_sources": [],
+    "behavior": "refuse"
+  },
+  {
+    "id": "NEW-01",
+    "category": "academic",
+    "question": "How many credits can I register for in one semester?",
+    "expected_answer": "14 to 24 credits in a main semester; no minimum in supplementary semesters.",
+    "must_include": [
+      "14",
+      "24"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 7"
+  },
+  {
+    "id": "NEW-02",
+    "category": "academic",
+    "question": "Until when can I drop a course?",
+    "expected_answer": "Within the first 2 weeks of a main semester, or the first week of a supplementary semester.",
+    "must_include": [
+      "2 weeks"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 8"
+  },
+  {
+    "id": "NEW-03",
+    "category": "academic",
+    "question": "When do I get an academic warning?",
+    "expected_answer": "Semester GPA below 0.8 in the first semester or below 1.0 later, or a cumulative GPA below 1.2, 1.4, 1.6 or 1.8 for years 1, 2, 3 and 4 onwards.",
+    "must_include": [
+      "0.8",
+      "1.0"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 14"
+  },
+  {
+    "id": "NEW-04",
+    "category": "academic",
+    "question": "Can I study two programs at the same time?",
+    "expected_answer": "Yes, from second-year level, with a cumulative GPA of Good or above, or Average and meeting the cut-off score of the second program.",
+    "must_include": [
+      "second-year"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 23"
+  },
+  {
+    "id": "NEW-05",
+    "category": "academic",
+    "question": "How long can an engineering student take to finish the program?",
+    "expected_answer": "At most 7 years.",
+    "must_include": [
+      "7 years"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": ""
+  },
+  {
+    "id": "NEW-06",
+    "category": "academic",
+    "question": "What GPA do I need for an Excellent classification?",
+    "expected_answer": "3.20 to 3.59 on the 4-point scale.",
+    "must_include": [
+      "3.2",
+      "3.59"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 13"
+  },
+  {
+    "id": "NEW-07",
+    "category": "exams",
+    "question": "Can I use my phone during an exam?",
+    "expected_answer": "No. Information transmitting or receiving devices are not allowed in the exam room.",
+    "must_include": [
+      "not"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": ""
+  },
+  {
+    "id": "NEW-08",
+    "category": "exams",
+    "question": "How long after the deadline are re-marking results announced?",
+    "expected_answer": "15 working days after the re-marking application deadline.",
+    "must_include": [
+      "15 working days"
+    ],
+    "expected_sources": [
+      "end-of-course-examination-regulations.md"
+    ],
+    "expected_section": "Article 25"
+  },
+  {
+    "id": "NEW-09",
+    "category": "academic",
+    "question": "Can I change my major in my first year?",
+    "expected_answer": "No. First-year and final-year students may not change discipline.",
+    "must_include": [
+      "first-year"
+    ],
+    "expected_sources": [
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": "Article 21"
+  },
+  {
+    "id": "NEW-10",
+    "category": "tuition",
+    "question": "I study Artificial Intelligence, cohort 2024, engineer. How much is tuition this semester?",
+    "expected_answer": "566,100 VND per credit in semester 1 of 2026-2027.",
+    "must_include": [
+      "566,100"
+    ],
+    "expected_sources": [
+      "tuition-fees-semester-1-2026-2027-normalized.md"
+    ],
+    "expected_section": ""
+  },
+  {
+    "id": "FEE-12",
+    "category": "tuition",
+    "question": "If I have not pay the tuitition fee, can i do the final exam?",
+    "expected_answer": "No. Students who do not pay on time without a legitimate reason are not eligible to take the end-of-course exams of that semester; registrations are canceled.",
+    "must_include": [
+      "not eligible",
+      "cancel"
+    ],
+    "expected_sources": [
+      "tuition-payment-notice-semester-1-2026-2027.md",
+      "undergraduate-academic-regulations.md"
+    ],
+    "expected_section": ""
+  },
+  {
+    "id": "FEE-13",
+    "category": "tuition",
+    "question": "How do I pay my tuition fee?",
+    "expected_answer": "Scan the personal QR code in the Training Management System account.",
+    "must_include": [
+      "QR"
+    ],
+    "expected_sources": [
+      "tuition-payment-notice-semester-1-2026-2027.md"
+    ],
+    "expected_section": ""
+  },
+  {
+    "id": "FEE-14",
+    "category": "tuition",
+    "question": "I cannot afford tuition this semester. Can I get more time to pay?",
+    "expected_answer": "Contact the Student Affairs Office for the extension procedure.",
+    "must_include": [
+      "Student Affairs"
+    ],
+    "expected_sources": [
+      "tuition-payment-notice-semester-1-2026-2027.md"
+    ],
+    "expected_section": ""
+  },
+  {
+    "id": "FEE-15",
+    "category": "tuition",
+    "question": "Do international students pay higher tuition?",
+    "expected_answer": "No, the same as Vietnamese students.",
+    "must_include": [
+      "same"
+    ],
+    "expected_sources": [
+      "tuition-payment-notice-semester-1-2026-2027.md"
+    ],
+    "expected_section": ""
+  },
+  {
+    "id": "FEE-16",
+    "category": "tuition",
+    "question": "Who do I contact about tuition problems?",
+    "expected_answer": "Planning and Finance Office, 0236 3667 114, kehoachtaichinh@vku.udn.vn.",
+    "must_include": [
+      "0236 3667 114"
+    ],
+    "expected_sources": [
+      "tuition-payment-notice-semester-1-2026-2027.md"
+    ],
+    "expected_section": ""
+  },
+  {
+    "id": "FEE-17",
+    "category": "tuition",
+    "question": "When will I get my tuition invoice?",
+    "expected_answer": "After paying in full, by @vku.udn.vn email.",
+    "must_include": [
+      "email"
+    ],
+    "expected_sources": [
+      "tuition-payment-notice-semester-1-2026-2027.md"
+    ],
+    "expected_section": ""
+  },
+  {
+    "id": "FEE-18",
+    "category": "tuition",
+    "question": "How much is National Defense Education in semester 1 of 2026-2027 for cohort 2025?",
+    "expected_answer": "1,600,000 VND per student for the course.",
+    "must_include": [
+      "1,600,000"
+    ],
+    "expected_sources": [
+      "tuition-fees-semester-1-2026-2027-national-defense-education-normalized.md"
+    ],
+    "expected_section": ""
   }
 ]

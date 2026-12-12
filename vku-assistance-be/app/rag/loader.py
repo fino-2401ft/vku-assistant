@@ -7,6 +7,7 @@ from pathlib import Path
 import boto3
 
 from app.config import get_settings
+from app.rag.cleaner import clean_regulation
 
 _YEAR_RANGE = re.compile(r"(20\d{2})-(20\d{2})")
 _SINGLE_YEAR = re.compile(r"(?<!\d)(20\d{2})(?!\d)")
@@ -28,7 +29,14 @@ def parse_metadata(rel_path: str) -> dict:
     name = p.stem.lower()
     folder = p.parent.name.lower()
 
-    category = "tuition" if "tuition" in folder or name.startswith("tuition") else "regulation"
+    if folder == "admissions":
+        category = "admission-scores"
+    elif folder == "faq":
+        category = "faq"
+    elif folder == "tuition-fees":
+        category = "tuition"
+    else:
+        category = "regulation"
 
     academic_year, start_year = "", 0
     if m := _YEAR_RANGE.search(name):
@@ -52,6 +60,7 @@ def parse_metadata(rel_path: str) -> dict:
         program = "undergraduate"
 
     title = re.sub(r"-normalized$", "", p.stem).replace("-", " ").strip().capitalize()
+    title = re.sub(r"\bit\b", "IT", title)
 
     return {
         "source": p.name,
@@ -64,12 +73,34 @@ def parse_metadata(rel_path: str) -> dict:
     }
 
 
+_CONTENT_YEAR = re.compile(r"^- Academic year: `(20\d{2})-(20\d{2})`", re.M)
+_CONTENT_SEMESTER = re.compile(r"^- Semester: `(\w+)`", re.M)
+
+
+def make_document(rel_path: str, text: str) -> Document:
+    """Build a Document; facts written inside the file win over the file name."""
+    text = text.replace("\r\n", "\n")
+    meta = parse_metadata(rel_path)
+    if meta["category"] == "tuition":
+        if m := _CONTENT_YEAR.search(text):
+            meta["academic_year"], meta["start_year"] = (
+                f"{m.group(1)}-{m.group(2)}",
+                int(m.group(1)),
+            )
+        if m := _CONTENT_SEMESTER.search(text):
+            meta["semester"] = "summer" if m.group(1) == "he" else m.group(1)
+    elif meta["category"] == "regulation":
+        text, extra = clean_regulation(text)
+        meta.update(extra)
+    return Document(rel_path, text, meta)
+
+
 def load_local(data_dir: str | None = None) -> list[Document]:
     root = Path(data_dir or get_settings().data_dir)
     docs = []
     for f in sorted(root.rglob("*.md")):
         rel = f.relative_to(root).as_posix()
-        docs.append(Document(rel, f.read_text(encoding="utf-8"), parse_metadata(rel)))
+        docs.append(make_document(rel, f.read_text(encoding="utf-8")))
     return docs
 
 
@@ -87,5 +118,5 @@ def load_s3(bucket: str | None = None, prefix: str | None = None) -> list[Docume
                 continue
             rel = key[len(prefix) :]
             body = s3.get_object(Bucket=bucket, Key=key)["Body"].read().decode("utf-8")
-            docs.append(Document(rel, body, parse_metadata(rel)))
+            docs.append(make_document(rel, body))
     return sorted(docs, key=lambda d: d.path)

@@ -29,14 +29,14 @@ class Settings(BaseSettings):
     data_dir: str = "data/normalized_en"
     chroma_dir: str = "chroma_data"
     collection_name: str = "vku_docs"
-    ollama_base_url: str = "http://localhost:11434"
+    ollama_base_url: str = "http://127.0.0.1:11434"
     llm_model: str = "qwen2.5:3b"
     embed_model: str = "nomic-embed-text"
     llm_temperature: float = 0.2
     llm_num_ctx: int = 4096
-    top_k: int = 5
-    chunk_max_chars: int = 3000
-    chunk_overlap_chars: int = 400
+    top_k: int = 3
+    chunk_max_chars: int = 1500
+    chunk_overlap_chars: int = 200
 
     # Chat
     history_context_messages: int = 6

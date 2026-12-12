@@ -1,10 +1,7 @@
 name: reindex-documents
 
+# Manual only: a push with both code and data would otherwise index with the old image.
 on:
-  push:
-    branches: [main]
-    paths:
-      - "vku-assistance-be/data/**"
   workflow_dispatch:
 
 permissions:

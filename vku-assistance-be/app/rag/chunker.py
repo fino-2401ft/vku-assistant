@@ -119,6 +119,8 @@ def chunk_document(doc: Document, max_chars: int = 3000, overlap_chars: int = 40
 
 def _emit(chunks: list[Chunk], doc: Document, title: str, section: str, pieces: list[str]):
     header = f"Document: {title}\n" + (f"Section: {section}\n" if section else "")
+    if applies := doc.metadata.get("applies_to"):
+        header += f"Applies to: {applies}\n"
     idx = len(chunks)
     chunks.append(
         Chunk(

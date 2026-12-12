@@ -29,6 +29,10 @@ def embed_documents(texts: list[str]) -> list[list[float]]:
     return embed([DOC_PREFIX + t for t in texts])
 
 
+def embed_queries(texts: list[str]) -> list[list[float]]:
+    return embed([QUERY_PREFIX + t for t in texts])
+
+
 def embed_query(text: str) -> list[float]:
     return embed([QUERY_PREFIX + text])[0]
 

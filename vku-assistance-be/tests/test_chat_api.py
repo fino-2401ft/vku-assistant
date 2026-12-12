@@ -26,6 +26,12 @@ def test_chat_streams_and_persists(table, monkeypatch):
     monkeypatch.setattr(chat, "get_history_repo", lambda: repository.HistoryRepository(table))
     monkeypatch.setattr(history, "get_history_repo", lambda: repository.HistoryRepository(table))
 
+    async def fake_answer(question, previous, result):
+        result.sources = [{"source": "x.md", "section": "Article 1"}]
+        yield "Hello"
+
+    monkeypatch.setattr(chat, "answer_stream", fake_answer)
+
     from app.main import app
 
     client = TestClient(app)
