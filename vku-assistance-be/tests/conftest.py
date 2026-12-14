@@ -13,6 +13,7 @@ os.environ.update(
         "AWS_SECRET_ACCESS_KEY": "testing",
         "DYNAMODB_ENDPOINT": "",
         "DYNAMODB_TABLE": "test-messages",
+        "WARM_UP_MODELS": "false",
     }
 )
 

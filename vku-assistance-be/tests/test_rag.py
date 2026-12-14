@@ -171,3 +171,18 @@ def test_score_in_the_question_gets_a_conclusion(question, start):
     entries = faq.candidates(question, faq.parse_faq(load_local("data/normalized_en")))
     assert len(entries) == 1
     assert entries[0].answer_for(question).startswith(start)
+
+
+def test_models_are_warmed_up_with_retries(monkeypatch):
+    from app import main
+
+    calls = []
+
+    def warm_up():
+        calls.append(1)
+        if len(calls) < 3:
+            raise ConnectionError("ollama is starting")
+
+    monkeypatch.setattr(ollama_client, "warm_up", warm_up)
+    main._warm_up_models(attempts=5, wait_s=0)
+    assert len(calls) == 3

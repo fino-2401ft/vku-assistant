@@ -74,7 +74,7 @@ async def chat(request: Request, body: ChatRequest, user: User = Depends(get_cur
             # Save even if the client disconnected mid-stream (shield from cancellation).
             latency = int((time.monotonic() - started) * 1000)
             log.info(
-                "answer latency_ms=%d llm=%s prompt_tokens=%s output_tokens=%s completed=%s",
+                "answer %d ms llm=%s prompt_tokens=%s output_tokens=%s completed=%s",
                 latency,
                 bool(result.llm),
                 result.llm.get("prompt_eval_count", 0),

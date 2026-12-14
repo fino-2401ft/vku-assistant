@@ -1,4 +1,5 @@
 # Production stack on EC2 (/opt/vku). Started/updated by ec2/deploy.sh.
+# Logs go to CloudWatch Logs (log groups from infra/aws/monitoring.yml; create that stack first).
 # Requires /opt/vku/.env (API settings) and /opt/vku/.env.deploy (API_IMAGE, API_TAG, API_DOMAIN).
 
 services:
@@ -13,6 +14,13 @@ services:
       - chroma_data:/app/chroma_data
     depends_on: [ollama]
     expose: ["8000"]
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-ap-southeast-1}
+        awslogs-group: /vku-assistant/api
+        awslogs-stream: api
+        mode: non-blocking
 
   ollama:
     image: ollama/ollama:latest
@@ -38,6 +46,13 @@ services:
       - ./nginx/default.conf.template:/etc/nginx/templates/default.conf.template:ro
       - /etc/letsencrypt:/etc/letsencrypt:ro
     depends_on: [api]
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:-ap-southeast-1}
+        awslogs-group: /vku-assistant/nginx
+        awslogs-stream: nginx
+        mode: non-blocking
 
 volumes:
   chroma_data:

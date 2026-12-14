@@ -35,6 +35,7 @@ class Settings(BaseSettings):
     llm_temperature: float = 0.2
     llm_num_ctx: int = 4096
     top_k: int = 3
+    warm_up_models: bool = True  # load the models when the API starts
     chunk_max_chars: int = 1500
     chunk_overlap_chars: int = 200
 

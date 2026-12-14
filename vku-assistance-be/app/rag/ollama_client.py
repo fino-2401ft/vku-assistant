@@ -18,7 +18,8 @@ def embed(texts: list[str], batch_size: int = 32) -> list[list[float]]:
     with httpx.Client(base_url=s.ollama_base_url, timeout=300) as client:
         for i in range(0, len(texts), batch_size):
             resp = client.post(
-                "/api/embed", json={"model": s.embed_model, "input": texts[i : i + batch_size]}
+                "/api/embed",
+                json={"model": s.embed_model, "input": texts[i : i + batch_size], "keep_alive": -1},
             )
             resp.raise_for_status()
             out.extend(resp.json()["embeddings"])
@@ -74,6 +75,20 @@ async def stream_chat(messages: list[dict], stats: dict | None = None) -> AsyncI
                     if stats is not None:
                         stats.update({k: data[k] for k in STAT_KEYS if k in data})
                     break
+
+
+def warm_up() -> None:
+    """Load both models into memory, so the first student does not wait for it (~40 s on EC2)."""
+    s = get_settings()
+    embed(["warm-up"])
+    payload = {
+        "model": s.llm_model,
+        "messages": [{"role": "user", "content": "Hi"}],
+        "stream": False,
+        "keep_alive": -1,
+        "options": {"num_predict": 1, "num_ctx": s.llm_num_ctx},
+    }
+    httpx.post(f"{s.ollama_base_url}/api/chat", json=payload, timeout=300).raise_for_status()
 
 
 def ping() -> bool:

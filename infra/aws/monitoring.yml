@@ -1,0 +1,281 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  VKU Assistant monitoring: container logs in CloudWatch Logs, metrics from the
+  API log lines, RAM/disk from the CloudWatch Agent, alarms by email and a dashboard.
+
+Parameters:
+  InstanceId:
+    Type: AWS::EC2::Instance::Id
+    Description: The EC2 instance running the stack.
+  InstanceRoleName:
+    Type: String
+    Description: Name of the IAM role attached to that instance (not the instance profile ARN).
+  AlertEmail:
+    Type: String
+    Description: Email that receives alarm notifications (confirm the subscription email).
+  LogRetentionDays:
+    Type: Number
+    Default: 14
+    AllowedValues: [1, 3, 5, 7, 14, 30, 60, 90]
+
+Resources:
+  AlertTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: vku-assistant-alerts
+      Subscription:
+        - Protocol: email
+          Endpoint: !Ref AlertEmail
+
+  ApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /vku-assistant/api
+      RetentionInDays: !Ref LogRetentionDays
+
+  NginxLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /vku-assistant/nginx
+      RetentionInDays: !Ref LogRetentionDays
+
+  # Lets Docker's awslogs driver and the CloudWatch Agent write from the instance.
+  MonitoringPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: vku-monitoring
+      Roles: [!Ref InstanceRoleName]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ContainerLogs
+            Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+              - logs:DescribeLogStreams
+            Resource:
+              - !GetAtt ApiLogGroup.Arn
+              - !Sub "${ApiLogGroup.Arn}:*"
+              - !GetAtt NginxLogGroup.Arn
+              - !Sub "${NginxLogGroup.Arn}:*"
+          - Sid: AgentMetrics
+            Effect: Allow
+            Action:
+              - cloudwatch:PutMetricData
+              - ec2:DescribeTags
+            Resource: "*"
+
+  # Log line: "<date> <time> INFO app.routers.chat: answer 8123 ms llm=True prompt_tokens=826 output_tokens=53 completed=True"
+  AnswerLatencyFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ApiLogGroup
+      FilterPattern: "[date, time, level, logger, kind=answer, latency, unit=ms, llm, prompt_tokens, output_tokens, completed]"
+      MetricTransformations:
+        - MetricNamespace: VKUAssistant
+          MetricName: AnswerLatencyMs
+          MetricValue: "$latency"
+          Unit: Milliseconds
+
+  LlmAnswerLatencyFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ApiLogGroup
+      FilterPattern: "[date, time, level, logger, kind=answer, latency, unit=ms, llm=\"llm=True\", prompt_tokens, output_tokens, completed]"
+      MetricTransformations:
+        - MetricNamespace: VKUAssistant
+          MetricName: LlmAnswerLatencyMs
+          MetricValue: "$latency"
+          Unit: Milliseconds
+
+  AnswerCountFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ApiLogGroup
+      FilterPattern: "[date, time, level, logger, kind=answer, latency, unit=ms, ...]"
+      MetricTransformations:
+        - MetricNamespace: VKUAssistant
+          MetricName: Answers
+          MetricValue: "1"
+          DefaultValue: 0
+          Unit: Count
+
+  ChatErrorFilter:
+    Type: AWS::Logs::MetricFilter
+    Properties:
+      LogGroupName: !Ref ApiLogGroup
+      FilterPattern: '"chat generation failed"'
+      MetricTransformations:
+        - MetricNamespace: VKUAssistant
+          MetricName: ChatErrors
+          MetricValue: "1"
+          DefaultValue: 0
+          Unit: Count
+
+  CpuHighAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: vku-cpu-high
+      AlarmDescription: CPU above 90% for 15 minutes.
+      Namespace: AWS/EC2
+      MetricName: CPUUtilization
+      Dimensions: [{Name: InstanceId, Value: !Ref InstanceId}]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      Threshold: 90
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  MemoryHighAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: vku-memory-high
+      AlarmDescription: RAM above 90% for 10 minutes (CloudWatch Agent).
+      Namespace: CWAgent
+      MetricName: mem_used_percent
+      Dimensions: [{Name: InstanceId, Value: !Ref InstanceId}]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 90
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  DiskHighAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: vku-disk-high
+      AlarmDescription: Root disk above 85% (CloudWatch Agent).
+      Namespace: CWAgent
+      MetricName: disk_used_percent
+      Dimensions: [{Name: InstanceId, Value: !Ref InstanceId}]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 85
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+      OKActions: [!Ref AlertTopic]
+
+  SystemCheckAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: vku-system-check
+      # No ec2:recover action: c7g already has EC2 simplified automatic recovery on by
+      # default, and CloudFormation refused the alarm action. This alarm only notifies.
+      AlarmDescription: AWS hardware problem (EC2 recovers the instance automatically).
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_System
+      Dimensions: [{Name: InstanceId, Value: !Ref InstanceId}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 2
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  InstanceCheckAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: vku-instance-check-reboot
+      AlarmDescription: The OS stopped responding - reboot the instance.
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_Instance
+      Dimensions: [{Name: InstanceId, Value: !Ref InstanceId}]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Sub "arn:aws:automate:${AWS::Region}:ec2:reboot"
+        - !Ref AlertTopic
+
+  ChatErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: vku-chat-errors
+      AlarmDescription: The chat endpoint failed to generate an answer.
+      Namespace: VKUAssistant
+      MetricName: ChatErrors
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions: [!Ref AlertTopic]
+
+  Dashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: vku-assistant
+      DashboardBody: !Sub
+        - |
+          {
+            "widgets": [
+              {"type": "text", "x": 0, "y": 0, "width": 24, "height": 1,
+               "properties": {"markdown": "## VKU Assistant - EC2 c7g.xlarge, Ollama qwen2.5:3b"}},
+              {"type": "metric", "x": 0, "y": 1, "width": 8, "height": 6,
+               "properties": {"title": "CPU (%)", "region": "${AWS::Region}", "view": "timeSeries", "stat": "Average", "period": 60,
+                 "yAxis": {"left": {"min": 0, "max": 100}},
+                 "metrics": [
+                   ["AWS/EC2", "CPUUtilization", "InstanceId", "${InstanceId}", {"label": "Average"}],
+                   ["...", {"stat": "Maximum", "label": "Maximum"}]
+                 ]}},
+              {"type": "metric", "x": 8, "y": 1, "width": 8, "height": 6,
+               "properties": {"title": "RAM and disk used (%)", "region": "${AWS::Region}", "view": "timeSeries", "stat": "Average", "period": 60,
+                 "yAxis": {"left": {"min": 0, "max": 100}},
+                 "metrics": [
+                   ["CWAgent", "mem_used_percent", "InstanceId", "${InstanceId}", {"label": "RAM"}],
+                   ["CWAgent", "disk_used_percent", "InstanceId", "${InstanceId}", {"label": "Disk /"}]
+                 ]}},
+              {"type": "alarm", "x": 16, "y": 1, "width": 8, "height": 6,
+               "properties": {"title": "Alarms", "alarms": [${AlarmArns}]}},
+              {"type": "metric", "x": 0, "y": 7, "width": 8, "height": 6,
+               "properties": {"title": "Answer time (ms)", "region": "${AWS::Region}", "view": "timeSeries", "period": 300,
+                 "metrics": [
+                   ["VKUAssistant", "AnswerLatencyMs", {"stat": "Average", "label": "All answers, average"}],
+                   ["VKUAssistant", "LlmAnswerLatencyMs", {"stat": "Average", "label": "LLM answers, average"}],
+                   ["VKUAssistant", "LlmAnswerLatencyMs", {"stat": "p90", "label": "LLM answers, p90"}]
+                 ]}},
+              {"type": "metric", "x": 8, "y": 7, "width": 8, "height": 6,
+               "properties": {"title": "Answers and errors (per 5 min)", "region": "${AWS::Region}", "view": "timeSeries", "stat": "Sum", "period": 300,
+                 "metrics": [
+                   ["VKUAssistant", "Answers", {"label": "Answers"}],
+                   ["VKUAssistant", "ChatErrors", {"label": "Errors", "color": "#d62728"}]
+                 ]}},
+              {"type": "metric", "x": 16, "y": 7, "width": 8, "height": 6,
+               "properties": {"title": "Network (bytes per 5 min)", "region": "${AWS::Region}", "view": "timeSeries", "stat": "Sum", "period": 300,
+                 "metrics": [
+                   ["AWS/EC2", "NetworkIn", "InstanceId", "${InstanceId}"],
+                   ["AWS/EC2", "NetworkOut", "InstanceId", "${InstanceId}"]
+                 ]}},
+              {"type": "log", "x": 0, "y": 13, "width": 24, "height": 6,
+               "properties": {"title": "Latest answers", "region": "${AWS::Region}", "view": "table",
+                 "query": "SOURCE '/vku-assistant/api' | fields @timestamp, @message | filter @message like /: answer / | sort @timestamp desc | limit 20"}}
+            ]
+          }
+        - AlarmArns: !Join
+            - ","
+            - - !Sub '"${CpuHighAlarm.Arn}"'
+              - !Sub '"${MemoryHighAlarm.Arn}"'
+              - !Sub '"${DiskHighAlarm.Arn}"'
+              - !Sub '"${SystemCheckAlarm.Arn}"'
+              - !Sub '"${InstanceCheckAlarm.Arn}"'
+              - !Sub '"${ChatErrorAlarm.Arn}"'
+
+Outputs:
+  DashboardUrl:
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/cloudwatch/home?region=${AWS::Region}#dashboards:name=vku-assistant"
+  AlertTopicArn:
+    Value: !Ref AlertTopic
