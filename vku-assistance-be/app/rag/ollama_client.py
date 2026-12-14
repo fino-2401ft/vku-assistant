@@ -37,7 +37,19 @@ def embed_query(text: str) -> list[float]:
     return embed([QUERY_PREFIX + text])[0]
 
 
-async def stream_chat(messages: list[dict]) -> AsyncIterator[str]:
+# Timings Ollama reports in its last message (durations in nanoseconds).
+STAT_KEYS = (
+    "load_duration",
+    "prompt_eval_count",
+    "prompt_eval_duration",
+    "eval_count",
+    "eval_duration",
+    "total_duration",
+)
+
+
+async def stream_chat(messages: list[dict], stats: dict | None = None) -> AsyncIterator[str]:
+    """Yield answer tokens. `stats`, when given, receives Ollama's timings at the end."""
     s = get_settings()
     payload = {
         "model": s.llm_model,
@@ -59,6 +71,8 @@ async def stream_chat(messages: list[dict]) -> AsyncIterator[str]:
                 if token := data.get("message", {}).get("content"):
                     yield token
                 if data.get("done"):
+                    if stats is not None:
+                        stats.update({k: data[k] for k in STAT_KEYS if k in data})
                     break
 
 

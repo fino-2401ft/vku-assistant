@@ -26,7 +26,7 @@ def index(tmp_path, monkeypatch):
 
 
 def _llm(*tokens):
-    async def stream(messages):
+    async def stream(messages, stats=None):
         for t in tokens:
             yield t
 
@@ -70,7 +70,7 @@ async def test_no_answer_has_no_sources(index, monkeypatch):
 
 
 async def test_tuition_does_not_call_the_llm(index, monkeypatch):
-    def fail(messages):
+    def fail(messages, stats=None):
         raise AssertionError("LLM must not be called")
 
     monkeypatch.setattr(ollama_client, "stream_chat", fail)

@@ -27,6 +27,7 @@ _REFERS_BACK = re.compile(
 @dataclass
 class RagResult:
     sources: list[dict] = field(default_factory=list)  # [{"source": ..., "section": ...}]
+    llm: dict = field(default_factory=dict)  # Ollama timings; empty when no LLM was used
 
 
 def retrieval_query(question: str, previous: list[str]) -> str:
@@ -95,7 +96,9 @@ async def answer_stream(
     chunks = await anyio.to_thread.run_sync(retrieve, retrieval_query(question, previous))
     clean = PlainTextFilter()
     answer = ""
-    async for token in ollama_client.stream_chat(build_messages(question, chunks, history)):
+    async for token in ollama_client.stream_chat(
+        build_messages(question, chunks, history), stats=result.llm
+    ):
         if text := clean.feed(token):
             answer += text
             yield text
