@@ -1,0 +1,248 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  VKU Assistant automatic reindex: when a document under s3://<bucket>/raw-docs/ is
+  added, changed or deleted, S3 sends an event to EventBridge, the events wait in an
+  SQS queue (so a sync of many files triggers one rebuild), and a Lambda function asks
+  the EC2 instance, through SSM Run Command, to rebuild the search index.
+  Before creating the stack: S3 bucket > Properties > Event notifications >
+  Amazon EventBridge > On.
+
+Parameters:
+  BucketName:
+    Type: String
+    Default: vku-assistant-team1-2026
+  DocsPrefix:
+    Type: String
+    Default: raw-docs/
+  InstanceId:
+    Type: AWS::EC2::Instance::Id
+  InstanceRoleName:
+    Type: String
+    Default: vku-ec2-role
+    Description: IAM role of the instance; allowed to write the reindex output log.
+  WaitSeconds:
+    Type: Number
+    Default: 120
+    MinValue: 0
+    MaxValue: 300
+    Description: How long to collect document changes before one rebuild.
+  AlertTopicName:
+    Type: String
+    Default: vku-assistant-alerts
+    Description: SNS topic created by monitoring.yml.
+
+Resources:
+  ReindexLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /vku-assistant/reindex
+      RetentionInDays: 30
+
+  # The SSM agent on the instance writes the command output with the instance role.
+  InstanceLogPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: vku-reindex-output
+      Roles: [!Ref InstanceRoleName]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Action:
+              - logs:CreateLogStream
+              - logs:PutLogEvents
+              - logs:DescribeLogStreams
+            Resource:
+              - !GetAtt ReindexLogGroup.Arn
+              - !Sub "${ReindexLogGroup.Arn}:*"
+          - Effect: Allow
+            Action: logs:DescribeLogGroups
+            Resource: "*"
+
+  DeadLetterQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: vku-reindex-dlq
+      MessageRetentionPeriod: 1209600
+
+  ChangeQueue:
+    Type: AWS::SQS::Queue
+    Properties:
+      QueueName: vku-reindex-changes
+      VisibilityTimeout: 900
+      MessageRetentionPeriod: 86400
+      RedrivePolicy:
+        deadLetterTargetArn: !GetAtt DeadLetterQueue.Arn
+        maxReceiveCount: 4
+
+  ChangeQueuePolicy:
+    Type: AWS::SQS::QueuePolicy
+    Properties:
+      Queues: [!Ref ChangeQueue]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: events.amazonaws.com}
+            Action: sqs:SendMessage
+            Resource: !GetAtt ChangeQueue.Arn
+            Condition:
+              ArnEquals:
+                aws:SourceArn: !GetAtt DocumentChangedRule.Arn
+
+  DocumentChangedRule:
+    Type: AWS::Events::Rule
+    Properties:
+      Name: vku-document-changed
+      Description: A Markdown document was added, changed or deleted in the bucket.
+      EventPattern:
+        source: [aws.s3]
+        detail-type: [Object Created, Object Deleted]
+        detail:
+          bucket:
+            name: [!Ref BucketName]
+          object:
+            key:
+              - wildcard: !Sub "${DocsPrefix}*.md"
+      Targets:
+        - Id: queue
+          Arn: !GetAtt ChangeQueue.Arn
+
+  FunctionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSLambdaSQSQueueExecutionRole"
+      Policies:
+        - PolicyName: run-reindex
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: ssm:SendCommand
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:ec2:${AWS::Region}:${AWS::AccountId}:instance/${InstanceId}"
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}::document/AWS-RunShellScript"
+              - Effect: Allow
+                Action: ssm:DescribeInstanceInformation
+                Resource: "*"
+
+  ReindexFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: vku-auto-reindex
+      Description: Rebuild the search index on EC2 after documents change in S3.
+      Runtime: python3.13
+      Architectures: [arm64]
+      Handler: index.handler
+      Timeout: 60
+      MemorySize: 128
+      Role: !GetAtt FunctionRole.Arn
+      Environment:
+        Variables:
+          INSTANCE_ID: !Ref InstanceId
+          LOG_GROUP: !Ref ReindexLogGroup
+          COMMAND: docker exec vku-api python -m scripts.ingest --source s3 --upload-snapshot
+      Code:
+        ZipFile: |
+          import json
+          import os
+
+          import boto3
+
+          ssm = boto3.client("ssm")
+
+
+          def handler(event, context):
+              changes = []
+              for record in event.get("Records", []):
+                  body = json.loads(record["body"])
+                  key = body.get("detail", {}).get("object", {}).get("key", "?")
+                  changes.append(f"{body.get('detail-type', '?')}: {key}")
+              print(f"{len(changes)} document change(s): {changes[:20]}")
+              if not changes:
+                  return {"status": "nothing to do"}
+
+              instance = os.environ["INSTANCE_ID"]
+              info = ssm.describe_instance_information(
+                  Filters=[{"Key": "InstanceIds", "Values": [instance]}]
+              )["InstanceInformationList"]
+              if not info or info[0]["PingStatus"] != "Online":
+                  # Failing returns the messages to the queue; SQS retries later.
+                  raise RuntimeError(f"{instance} is not online in SSM; will retry")
+
+              command = ssm.send_command(
+                  InstanceIds=[instance],
+                  DocumentName="AWS-RunShellScript",
+                  Comment=f"auto reindex after {len(changes)} document change(s)",
+                  Parameters={"commands": [os.environ["COMMAND"]], "executionTimeout": ["1800"]},
+                  CloudWatchOutputConfig={
+                      "CloudWatchLogGroupName": os.environ["LOG_GROUP"],
+                      "CloudWatchOutputEnabled": True,
+                  },
+              )["Command"]
+              print(f"reindex started: command {command['CommandId']}")
+              return {"status": "started", "command_id": command["CommandId"], "changes": len(changes)}
+
+  FunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${ReindexFunction}"
+      RetentionInDays: 30
+
+  QueueTrigger:
+    Type: AWS::Lambda::EventSourceMapping
+    Properties:
+      FunctionName: !Ref ReindexFunction
+      EventSourceArn: !GetAtt ChangeQueue.Arn
+      BatchSize: 1000
+      MaximumBatchingWindowInSeconds: !Ref WaitSeconds
+      # At most 2 runs at once (the minimum SQS allows); the batching window keeps it to one in practice.
+      ScalingConfig:
+        MaximumConcurrency: 2
+
+  FunctionErrorAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: vku-auto-reindex-errors
+      AlarmDescription: The auto-reindex Lambda failed (for example the instance was off).
+      Namespace: AWS/Lambda
+      MetricName: Errors
+      Dimensions: [{Name: FunctionName, Value: !Ref ReindexFunction}]
+      Statistic: Sum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Sub "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AlertTopicName}"
+
+  DeadLetterAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: vku-auto-reindex-gave-up
+      AlarmDescription: Document changes were not indexed after 4 tries; run reindex by hand.
+      Namespace: AWS/SQS
+      MetricName: ApproximateNumberOfMessagesVisible
+      Dimensions: [{Name: QueueName, Value: !GetAtt DeadLetterQueue.QueueName}]
+      Statistic: Maximum
+      Period: 300
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Sub "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AlertTopicName}"
+
+Outputs:
+  FunctionName:
+    Value: !Ref ReindexFunction
+  QueueName:
+    Value: !GetAtt ChangeQueue.QueueName

@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "vku-assistance-be/**"
-      - "!vku-assistance-be/data/**"
       - "infra/**"
       - ".github/workflows/backend.yml"
   pull_request:
@@ -31,8 +30,29 @@ env:
   PLATFORM: ${{ vars.DOCKER_PLATFORM || 'linux/arm64' }}
 
 jobs:
+  # Did this push change code, or only documents under vku-assistance-be/data/?
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: |
+          BEFORE="${{ github.event.before }}"
+          if [ "${{ github.event_name }}" != "push" ] || [ -z "$BEFORE" ] || [ "$BEFORE" = "0000000000000000000000000000000000000000" ] \
+             || ! git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            echo "code=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          CODE=$(git diff --name-only "$BEFORE" "${{ github.sha }}" | grep -v '^vku-assistance-be/data/' || true)
+          echo "changed outside data/:"; echo "${CODE:-  (none)}"
+          if [ -n "$CODE" ]; then echo "code=true"; else echo "code=false"; fi >> "$GITHUB_OUTPUT"
+
   test:
-    if: ${{ !inputs.tag }}
+    needs: changes
+    if: ${{ !inputs.tag && needs.changes.outputs.code == 'true' }}
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -49,8 +69,8 @@ jobs:
       - run: pytest -q
 
   deploy:
-    needs: test
-    if: ${{ always() && github.ref == 'refs/heads/main' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
+    needs: [changes, test]
+    if: ${{ always() && github.ref == 'refs/heads/main' && needs.changes.outputs.code == 'true' && (needs.test.result == 'success' || needs.test.result == 'skipped') }}
     runs-on: ubuntu-latest
     environment: production
     steps:
@@ -116,3 +136,24 @@ jobs:
 
       - name: Health check
         run: curl -fsS --retry 12 --retry-delay 10 --retry-all-errors "https://${{ vars.API_DOMAIN }}/health"
+
+  # After the new code is live (or when only documents changed), upload changed documents.
+  # S3 -> EventBridge -> SQS -> Lambda (infra/aws/auto-reindex.yml) then rebuilds the index.
+  # Nothing changed means nothing uploaded, so no rebuild.
+  sync-docs:
+    needs: [changes, deploy]
+    if: ${{ always() && github.event_name == 'push' && github.ref == 'refs/heads/main' && (needs.deploy.result == 'success' || needs.deploy.result == 'skipped') && needs.changes.result == 'success' }}
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Sync documents to S3
+        run: |
+          aws s3 sync vku-assistance-be/data/normalized_en "s3://${{ vars.S3_BUCKET }}/raw-docs/" \
+            --delete --exclude "*" --include "*.md"

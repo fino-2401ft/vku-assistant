@@ -1,8 +1,16 @@
 name: reindex-documents
 
-# Manual only: a push with both code and data would otherwise index with the old image.
+# Manual tool. A push to main already syncs documents after the deploy (backend.yml, job sync-docs),
+# and S3 -> EventBridge -> SQS -> Lambda (infra/aws/auto-reindex.yml) rebuilds the index.
+# Use this to resync by hand, or tick force_rebuild to rebuild when no document changed
+# (for example after changing how documents are chunked).
 on:
   workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: Rebuild the index now, even if no document changed
+        type: boolean
+        default: false
 
 permissions:
   id-token: write
@@ -30,6 +38,7 @@ jobs:
             --delete --exclude "*" --include "*.md"
 
       - name: Rebuild index on EC2
+        if: inputs.force_rebuild
         run: |
           set -euo pipefail
           INSTANCE="${{ secrets.EC2_INSTANCE_ID }}"
