@@ -1,0 +1,86 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  VKU Assistant backups: daily EBS snapshots of the EC2 instance (Data Lifecycle
+  Manager, 7 kept) and an email alarm if a snapshot fails. DynamoDB point-in-time
+  recovery and S3 versioning are turned on with infra/aws/enable-backups.sh, because
+  CloudFormation cannot change a table or bucket it did not create.
+
+Parameters:
+  InstanceNameTag:
+    Type: String
+    Default: vku-assistant-team1
+    Description: Value of the instance's Name tag; every volume of that instance is snapshotted.
+  SnapshotTimeUtc:
+    Type: String
+    Default: "18:00"
+    Description: Daily snapshot time in UTC (18:00 UTC = 01:00 in Vietnam).
+  RetainCount:
+    Type: Number
+    Default: 7
+    MinValue: 1
+    MaxValue: 30
+  AlertTopicName:
+    Type: String
+    Default: vku-assistant-alerts
+    Description: SNS topic created by monitoring.yml.
+
+Resources:
+  SnapshotRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: dlm.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub "arn:${AWS::Partition}:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole"
+
+  DailySnapshots:
+    Type: AWS::DLM::LifecyclePolicy
+    Properties:
+      Description: vku-assistant daily instance snapshots
+      State: ENABLED
+      ExecutionRoleArn: !GetAtt SnapshotRole.Arn
+      PolicyDetails:
+        PolicyType: EBS_SNAPSHOT_MANAGEMENT
+        ResourceTypes: [INSTANCE]
+        TargetTags:
+          - Key: Name
+            Value: !Ref InstanceNameTag
+        Schedules:
+          - Name: daily
+            CopyTags: true
+            TagsToAdd:
+              - Key: backup
+                Value: dlm-daily
+            CreateRule:
+              Interval: 24
+              IntervalUnit: HOURS
+              Times: [!Ref SnapshotTimeUtc]
+            RetainRule:
+              Count: !Ref RetainCount
+
+  SnapshotFailedAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: vku-backup-snapshot-failed
+      AlarmDescription: The daily EBS snapshot of the EC2 instance failed.
+      Namespace: AWS/EBS
+      MetricName: SnapshotsCreateFailed
+      Dimensions:
+        - Name: DLMPolicyId
+          Value: !Ref DailySnapshots
+      Statistic: Sum
+      Period: 3600
+      EvaluationPeriods: 1
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      AlarmActions:
+        - !Sub "arn:${AWS::Partition}:sns:${AWS::Region}:${AWS::AccountId}:${AlertTopicName}"
+
+Outputs:
+  LifecyclePolicyId:
+    Value: !Ref DailySnapshots
