@@ -13,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Redeploy an existing image tag (commit SHA) for rollback. Leave empty to build HEAD."
+        description: "Redeploy an existing image tag (commit SHA) for rollback, or 'current' to apply changed settings. Leave empty to build HEAD."
         required: false
 
 permissions:
@@ -108,16 +108,20 @@ jobs:
         run: |
           aws s3 cp infra/docker-compose.yml "s3://${{ vars.S3_BUCKET }}/deploy/infra/docker-compose.yml"
           aws s3 cp infra/nginx/default.conf.template "s3://${{ vars.S3_BUCKET }}/deploy/infra/nginx/default.conf.template"
+          aws s3 cp infra/ec2/deploy.sh "s3://${{ vars.S3_BUCKET }}/deploy/infra/ec2/deploy.sh"
 
       - name: Deploy via SSM
         run: |
           set -euo pipefail
           INSTANCE="${{ secrets.EC2_INSTANCE_ID }}"
+          TAG="${{ steps.tag.outputs.tag }}"
+          # Take the deploy script from this commit, then run it.
+          CMD="aws s3 cp s3://${{ vars.S3_BUCKET }}/deploy/infra/ec2/deploy.sh /opt/vku/deploy.sh --region ${{ env.AWS_REGION }} && chmod 755 /opt/vku/deploy.sh && /opt/vku/deploy.sh $TAG"
           CMD_ID=$(aws ssm send-command \
             --instance-ids "$INSTANCE" \
             --document-name AWS-RunShellScript \
-            --comment "deploy ${{ steps.tag.outputs.tag }}" \
-            --parameters "{\"commands\":[\"/opt/vku/deploy.sh ${{ steps.tag.outputs.tag }}\"]}" \
+            --comment "deploy $TAG" \
+            --parameters "$(jq -nc --arg c "$CMD" '{commands: [$c]}')" \
             --query Command.CommandId --output text)
           for i in $(seq 1 60); do
             sleep 10

@@ -33,6 +33,7 @@ certbot certonly --standalone --non-interactive --agree-tos -m "$CERT_EMAIL" -d 
   --pre-hook "docker stop vku-nginx || true" \
   --post-hook "docker start vku-nginx || true"
 
-echo "Done. Next: create /opt/vku/.env, copy deploy.sh to /opt/vku/, then run the GitHub workflow."
+echo "Done. Next: create /opt/vku/deploy.env, put the API settings in SSM Parameter Store"
+echo "(/vku-assistant/prod/<NAME>, see infra/aws/config.yml), then run the GitHub workflow."
 echo "Pull models once the stack is up:"
 echo "  docker exec vku-ollama ollama pull qwen2.5:3b && docker exec vku-ollama ollama pull nomic-embed-text"

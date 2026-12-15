@@ -1,0 +1,66 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  VKU Assistant configuration in SSM Parameter Store. The API settings live under
+  /vku-assistant/prod/<NAME> instead of a hand-edited /opt/vku/.env; deploy.sh writes the
+  .env from them on every deploy. This stack gives the EC2 role read access. Set
+  AllowImport=true only while running infra/ec2/import-env-to-ssm.sh once, then set it
+  back to false.
+
+Parameters:
+  InstanceRoleName:
+    Type: String
+    Default: vku-ec2-role
+  ParameterPrefix:
+    Type: String
+    Default: /vku-assistant/prod
+    AllowedPattern: "^/[A-Za-z0-9_./-]+[^/]$"
+    Description: Path of the parameters, without a trailing slash.
+  AllowImport:
+    Type: String
+    Default: "false"
+    AllowedValues: ["true", "false"]
+    Description: Let the instance write parameters (only for the one-time import).
+
+Conditions:
+  ImportAllowed: !Equals [!Ref AllowImport, "true"]
+
+Resources:
+  ReadConfigPolicy:
+    Type: AWS::IAM::Policy
+    Properties:
+      PolicyName: vku-read-config
+      Roles: [!Ref InstanceRoleName]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ReadParameters
+            Effect: Allow
+            Action:
+              - ssm:GetParametersByPath
+              - ssm:GetParameters
+              - ssm:GetParameter
+            Resource:
+              - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ParameterPrefix}"
+              - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ParameterPrefix}/*"
+
+  ImportConfigPolicy:
+    Type: AWS::IAM::Policy
+    Condition: ImportAllowed
+    Properties:
+      PolicyName: vku-import-config-temporary
+      Roles: [!Ref InstanceRoleName]
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: WriteParametersDuringImport
+            Effect: Allow
+            Action:
+              - ssm:PutParameter
+              - ssm:AddTagsToResource
+            Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${ParameterPrefix}/*"
+
+Outputs:
+  ParameterPrefix:
+    Value: !Ref ParameterPrefix
+  ConsoleUrl:
+    Value: !Sub "https://${AWS::Region}.console.aws.amazon.com/systems-manager/parameters/?region=${AWS::Region}"
